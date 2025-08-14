@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Weather Agent</title>
+    <style>
+        /* --- NEW: Import a stylish font from Google Fonts --- */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        body {
+            /* --- EDIT: Use the new font --- */
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e);
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+            margin: 0;
+            color: #ffffff;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+        
+        .body-blur > *:not(.modal-overlay) {
+            filter: blur(8px);
+            transition: filter 0.3s ease;
+        }
+
+        .background-icons {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .icon {
+            position: absolute;
+            font-size: 4rem;
+            color: rgba(255, 255, 255, 0.1);
+            animation: float 10s ease-in-out infinite;
+        }
+        
+        .icon.sun { top: 10%; left: 15%; animation-duration: 12s; }
+        .icon.moon { top: 20%; left: 80%; animation-duration: 15s; }
+        .icon.cloud { top: 70%; left: 10%; animation-duration: 18s; }
+        .icon.cloud2 { top: 60%; left: 90%; animation-duration: 13s; }
+        .icon.snowflake { top: 85%; left: 50%; animation-duration: 20s; font-size: 3rem; }
+        .icon.lightning { top: 40%; left: 5%; animation-duration: 9s; }
+        .icon.wind { top: 5%; left: 45%; animation-duration: 16s; font-size: 3.5rem;}
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        .home-section {
+            text-align: center;
+            margin-bottom: 50vh;
+        }
+
+        .home-section h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            letter-spacing: -2px;
+        }
+
+        .home-section p {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.8);
+            max-width: 600px;
+            margin: 1rem auto;
+        }
+
+        .scroll-indicator {
+            margin-top: 2rem;
+            font-size: 1rem;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        #app-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            box-sizing: border-box;
+            transform: translateY(100px) rotateX(-10deg);
+            opacity: 0;
+            transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.8s ease;
+        }
+
+        #app-container.visible {
+            transform: translateY(0) rotateX(0deg);
+            opacity: 1;
+        }
+
+        .input-group { margin-bottom: 1.5rem; }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            font-size: 1rem;
+            color: #ffffff;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+        
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        option { background: #302b63; }
+
+        #ask-button {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffffff;
+            background: linear-gradient(135deg, #8e2de2, #4a00e0);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #ask-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            /* --- EDIT: Make modal larger --- */
+            width: 75%;
+            max-width: 800px; /* Added max-width for very large screens */
+            padding: 2.5rem;
+            box-sizing: border-box;
+            position: relative;
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        .modal-close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .modal-close-btn:hover {
+            transform: scale(1.2);
+        }
+        
+        /* --- EDIT: Updated styles for the result text --- */
+        #modal-result {
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 1.5rem; /* Made the font bigger */
+            font-weight: 600;
+            text-align: center;
+            /* --- EDIT: Added attractive text gradient --- */
+            background: -webkit-linear-gradient(45deg, #a8ff78, #78ffd6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="background-icons">
+        <div class="icon sun">☀️</div>
+        <div class="icon moon">🌙</div>
+        <div class="icon cloud">☁️</div>
+        <div class="icon cloud2">☁️</div>
+        <div class="icon snowflake">❄️</div>
+        <div class="icon lightning">⚡️</div>
+        <div class="icon wind">💨</div>
+    </div>
+
+    <div class="container">
+        <section class="home-section">
+            <h1>AI Weather Agent</h1>
+            <p>Welcome! This project is a conversational AI agent that provides live weather information with a touch of local knowledge. Scroll down to begin.</p>
+            <div class="scroll-indicator">↓</div>
+        </section>
+
+        <div id="app-container">
+            <div class="input-group">
+                <label for="state-select">Choose a State:</label>
+                <select id="state-select"><option value="">-- Loading States --</option></select>
+            </div>
+            <div class="input-group">
+                <label for="city-select">Then Choose a City:</label>
+                <select id="city-select"><option value="">-- Select a State First --</option></select>
+            </div>
+            <div class="input-group">
+                <label for="city-input">Or Type a City Name Directly:</label>
+                <input type="text" id="city-input" placeholder="e.g., Banglore">
+            </div>
+            <button id="ask-button">Ask the Agent</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <button class="modal-close-btn" id="modal-close-btn">&times;</button>
+            <div id="modal-result"></div>
+        </div>
+    </div>
+
+    <script>
+        const appContainer = document.getElementById('app-container');
+        const stateSelect = document.getElementById('state-select');
+        const citySelect = document.getElementById('city-select');
+        const cityInput = document.getElementById('city-input');
+        const askButton = document.getElementById('ask-button');
+        
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalResult = document.getElementById('modal-result');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+
+        let locationData = null;
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    appContainer.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+        observer.observe(appContainer);
+
+        async function fetchLocations() {
+            try {
+                const response = await fetch('/data/indian_cities.json'); 
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                locationData = await response.json();
+                populateStates();
+            } catch (error) {
+                console.error("Could not load location data:", error);
+            }
+        }
+
+        function populateStates() {
+            if (!locationData) return;
+            stateSelect.innerHTML = '<option value="">-- Select State --</option>';
+            const states = Object.keys(locationData);
+            states.forEach(state => {
+                const option = document.createElement('option');
+                option.value = state;
+                option.textContent = state;
+                stateSelect.appendChild(option);
+            });
+        }
+
+        function populateCities(state) {
+            citySelect.innerHTML = '<option value="">-- Select City --</option>';
+            if (state && locationData[state]) {
+                locationData[state].forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    citySelect.appendChild(option);
+                });
+            }
+        }
+
+        function showModal(content) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            document.body.classList.add('body-blur');
+            modalResult.innerHTML = content;
+            modalOverlay.classList.add('visible');
+        }
+
+        function hideModal() {
+            document.body.classList.remove('body-blur');
+            modalOverlay.classList.remove('visible');
+        }
+
+        async function askAgent(city) {
+            showModal('<div>Thinking...</div>');
+            askButton.disabled = true;
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: `What is the weather in ${city}?` }),
+                });
+
+                if (!response.ok) throw new Error(`API error! status: ${response.status}`);
+
+                const data = await response.json();
+                showModal(data.answer || "No answer received.");
+
+            } catch (error) {
+                console.error("Error asking agent:", error);
+                showModal("Error: Could not connect to the AI agent. Make sure the backend is running.");
+            } finally {
+                askButton.disabled = false;
+            }
+        }
+
+        stateSelect.addEventListener('change', (e) => populateCities(e.target.value));
+
+        askButton.addEventListener('click', () => {
+            const selectedCity = citySelect.value;
+            const typedCity = cityInput.value.trim();
+            const cityToQuery = selectedCity || typedCity;
+
+            if (cityToQuery) {
+                askAgent(cityToQuery);
+            } else {
+                showModal("Please select or type a city name.");
+            }
+        });
+
+        modalCloseBtn.addEventListener('click', hideModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                hideModal();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', fetchLocations);
+    </script>
+</body>
+</html>
